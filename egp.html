@@ -214,7 +214,7 @@ function seasonStandings() {
         rest: (n ? sorted.slice(n) : []).map(r => r.pts) };
     }).sort((a, b) => b.total - a.total || restCmp(a.rest, b.rest) || a.p.name.localeCompare(b.p.name));
     // tie on best-N total: the next results decide (N+1th, N+2th, ...), e.g. 2016 Kashiwabara before Schotte
-    D.standings[s] = { n, rows, cancelled: +s === 2020 };
+    D.standings[s] = { n, rows, cancelled: +s === 2020, running: (D.running || []).includes(+s) };
   }
 }
 
@@ -279,7 +279,7 @@ function profile(p) {
   $('#split').classList.add('has-panel');
   const bySeason = {};
   p.res.forEach(r => { bySeason[r.t.season] = (bySeason[r.t.season] || 0) + r.pts; });
-  const titles = Object.entries(D.standings).filter(([, st]) => !st.cancelled && st.rows[0]?.p === p).map(([s]) => s);
+  const titles = Object.entries(D.standings).filter(([, st]) => !st.cancelled && !st.running && st.rows[0]?.p === p).map(([s]) => s);
   const best = p.res.filter(r => r.place === 1).length;
   const firstWin = p.res.find(r => r.place === 1);
   const ccs = [...new Set(p.res.map(r => r.cc))].filter(c => c && c !== p.cc);
@@ -330,14 +330,14 @@ function seasons() {
     <h2>Seasons</h2>
     <p class="lede">The season champion of every year. Select a season for its full standing: struck-through results fall outside the best N.</p>
     <div class="timeline">${ss.map(s => { const st = D.standings[s]; const c = st.rows[0];
-      return `<button data-s="${s}" class="${s === state.season ? 'on' : ''} ${st.cancelled ? 'void' : ''}"><span class="y">${s}</span><span class="c">${st.cancelled ? 'Season cancelled' : esc(c.p.name)}</span></button>`; }).join('')}</div>
+      return `<button data-s="${s}" class="${s === state.season ? 'on' : ''} ${st.cancelled ? 'void' : ''}"><span class="y">${s}</span><span class="c">${st.cancelled ? 'Season cancelled' : st.running ? 'Season running' : esc(c.p.name)}</span></button>`; }).join('')}</div>
     <div id="sd"></div>`;
   document.querySelectorAll('.timeline button').forEach(b => b.addEventListener('click', () => { state.season = +b.dataset.s; seasons(); $('#sd').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
   const s = state.season, st = D.standings[s];
   const tours = T.filter(t => t.season === s);
   $('#sd').innerHTML = `
     <div class="season-head"><h2>Season ${s}</h2><span class="tag">${tours.length} tournament${tours.length > 1 ? 's' : ''}</span>
-      <span class="tag">${st.n ? `best ${st.n} count` : 'all results count'}</span>${st.cancelled ? '<span class="tag">cancelled after Cambridge, no champion</span>' : ''}</div>
+      <span class="tag">${st.n ? `best ${st.n} count` : 'all results count'}</span>${st.cancelled ? '<span class="tag">cancelled after Cambridge, no champion</span>' : ''}${st.running ? '<span class="tag">season still running - standing so far</span>' : ''}</div>
     <div class="grid2">
       <div class="tbl"><table><thead><tr><th class="n">#</th><th>Player</th><th>Country</th>${tours.map(t => `<th class="n" title="${esc(t.city)}">${esc(t.city.slice(0, 4))}</th>`).join('')}<th class="n">Total</th></tr></thead>
       <tbody>${st.rows.filter(r => r.all > 0).map((r, i, a) => { const rank = i && a[i - 1].total === r.total && !restCmp(a[i - 1].rest, r.rest) ? '' : i + 1;
@@ -443,7 +443,7 @@ function records() {
     return best;
   })();
   const champs = {};
-  Object.entries(D.standings).forEach(([s, st]) => { if (!st.cancelled && st.rows[0]) (champs[st.rows[0].p.i] ??= []).push(s); });
+  Object.entries(D.standings).forEach(([s, st]) => { if (!st.cancelled && !st.running && st.rows[0]) (champs[st.rows[0].p.i] ??= []).push(s); });
   const cl = Object.entries(champs).sort((a, b) => b[1].length - a[1].length || a[1][0] - b[1][0]);
   const big = [...T].sort((a, b) => b.n - a.n).slice(0, 10);
   $('#view').innerHTML = `
