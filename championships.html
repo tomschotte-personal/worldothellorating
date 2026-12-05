@@ -215,7 +215,7 @@ function detail(t, e) {
 }
 function medals(t) {
   const woc = t.key === 'woc';
-  $('#view').innerHTML = `<h2>Players</h2><p class="lede">Medals and best result of every player. ${woc ? 'Places are shared at a WOC except the top 4 and 5th place for the player who lost the play-off: everyone else on the same Swiss score shares the place (shown as 6= for places 6–11). The open WOC has a 3rd-place match, so there is exactly one bronze per edition.' : 'Places after the final four are shared by players on the same Swiss score.'}</p><div id="pt"></div>
+  $('#view').innerHTML = `<div class="jump" style="font-size:13px;margin:0 0 6px">Jump to: <a href="#" data-j="pt">Medals and best results</a> &middot; <a href="#" data-j="pp">Most participations</a> &middot; <a href="#" data-j="pr">Most consecutive participations</a></div><h2>Players</h2><p class="lede">Medals and best result of every player. ${woc ? 'Places are shared at a WOC except the top 4 and 5th place for the player who lost the play-off: everyone else on the same Swiss score shares the place (shown as 6= for places 6–11). The open WOC has a 3rd-place match, so there is exactly one bronze per edition.' : 'Places after the final four are shared by players on the same Swiss score.'}</p><div id="pt"></div>
     <h2 style="margin-top:28px">Most participations</h2><p class="lede">Players with the most editions played (top 20, ties included).</p><div id="pp"></div>
     <h2 style="margin-top:28px">Most consecutive participations</h2><p class="lede">Longest unbroken run of editions played (top 20, ties included).${woc ? ' No WOC was held in 2020 and 2021 (Covid), so 2019 and 2022 count as consecutive editions.' : ''}</p><div id="pr"></div>`;
   table($('#pt'), t.key + '-pl', [['name', 'Player', 'name'], ['cc', 'Country', 'cc'], ['g', 'Gold', 'm1'], ['s', 'Silver', 'm2'], ['b', 'Bronze', 'm3'], ['medals', 'Medals', 'n'], ['top4', 'Top 4', 'n'],
@@ -228,6 +228,11 @@ function medals(t) {
   const cutR = byR.length > 20 ? byR[19].run : 0;
   const topR = byR.filter(p => p.run >= cutR).map((p, i, a) => ({ ...p, rk: a.findIndex(q => q.run === p.run) + 1 }));
   table($('#pr'), t.key + '-pr', [['rk', '#', 'n'], ['name', 'Player', 'name'], ['cc', 'Country', 'cc'], ['run', 'In a row', 'n'], ['run_years', 'Run', 's'], ['n', 'Participations', 'n']], topR);
+  // quick links: scroll only (the URL hash is the router, so no #anchors)
+  document.querySelectorAll('.jump a').forEach(a => a.addEventListener('click', ev => {
+    ev.preventDefault(); const el = document.getElementById(a.dataset.j);
+    (el.previousElementSibling?.previousElementSibling || el).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
 }
 function countries(t) {
   $('#view').innerHTML = `<h2>Countries</h2><p class="lede">Player entries (one per player per edition), distinct players and the number of editions each country took part in, with the medals of its players.</p><div id="ct"></div>`;
